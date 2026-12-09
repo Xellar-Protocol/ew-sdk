@@ -79,7 +79,7 @@ export class XellarEWBase {
 
   private _setupAaInstance() {
     const {
-      clientSecret,
+      appPrivateKey,
       env = 'sandbox',
       appId,
     } = this.container.resolve<Config>('Config');
@@ -94,18 +94,9 @@ export class XellarEWBase {
       async (cfg: InternalAxiosRequestConfig) => {
         cfg.headers = cfg.headers || {};
 
-        const referer = cfg.headers['x-referer'];
-
-        if (referer === 'xellar-kit') {
-          cfg.headers['x-referer'] = 'xellar-kit';
-          cfg.headers['x-app-id'] = appId;
-
-          return cfg;
-        }
-
         const headers = await this.prepareAAHeader({
           appId,
-          clientSecret: clientSecret || '',
+          appPrivateKey: appPrivateKey || '',
           method: cfg.method?.toUpperCase() || '',
           url: `/api/v1${cfg.url || ''}`,
           requestBody: JSON.stringify(cfg.data),

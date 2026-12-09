@@ -3,6 +3,8 @@ import { StateStorage } from '../utils/storage';
 export type Config = {
   clientSecret?: string;
   appId: string;
+  /** The app's Ed25519 private key (PKCS#8 PEM) that signs account-abstraction requests. Server-side only. */
+  appPrivateKey?: string;
   rampableClientSecret?: string;
   env?: 'sandbox' | 'production';
   /** Use this to perform HTTP Signature Authentication (Personal Token) on rampable
@@ -27,7 +29,7 @@ export interface PrepareAAHeadersParams {
   method: string;
   url: string;
   appId: string;
-  clientSecret: string;
+  appPrivateKey: string;
   requestBody: string;
 }
 

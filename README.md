@@ -36,9 +36,15 @@ To start using the Xellar SDK, follow these steps:
 
    const xellar = new XellarSDK({
       clientSecret: 'YOUR_CLIENT_SECRET',
+      appId: 'YOUR_APP_ID',
+      // Account abstraction only: the app's Ed25519 private key (PKCS#8 PEM), from your secret store.
+      appPrivateKey: process.env.XELLAR_APP_PRIVATE_KEY,
       env: 'sandbox | production',
    });
    ```
+
+   Account abstraction calls (`xellar.accountAbstraction`) are signed with `appPrivateKey` and must run on a
+   server. They throw in a browser or React Native, so the key never reaches a user's device.
 
 3. **Use the SDK's features:**
 
