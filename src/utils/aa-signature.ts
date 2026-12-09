@@ -17,101 +17,37 @@ function minifiedJSON(inputJSON: string) {
   }
 }
 
-/**
- * Hashes the minified JSON using SHA256 and converts it to lowercase.
- */
-async function hashMinifiedJSON(inputJSON: string) {
-  const minified = minifiedJSON(inputJSON);
-
-  if (typeof window !== 'undefined') {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(minified);
-    const hash = await window.crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hash)); // convert buffer to byte array
-    const hashHex = hashArray
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join(''); // convert bytes to hex string
-    return hashHex.toLowerCase();
-  }
-
-  const hash = crypto.createHash('sha256').update(minified).digest('hex');
-  return hash.toLowerCase();
+function hashMinifiedJSON(inputJSON: string) {
+  return crypto
+    .createHash('sha256')
+    .update(minifiedJSON(inputJSON))
+    .digest('hex');
 }
 
-interface GenerateSignatureParams {
-  method: string;
-  url: string;
-  clientSecret: string;
-  hashedMinifiedJSON: string;
-  timestamp: string;
-}
-
-/**
- * Generates the HMAC signature using the provided inputs.
- */
-async function generateSignature({
-  method,
-  url,
-  clientSecret,
-  hashedMinifiedJSON,
-  timestamp,
-}: GenerateSignatureParams) {
-  const stringToSign = `${method.toUpperCase()}:${url}:${hashedMinifiedJSON}:${timestamp}`;
-
-  if (typeof window !== 'undefined') {
-    const encoder = new TextEncoder();
-    const key = await window.crypto.subtle.importKey(
-      'raw',
-      encoder.encode(clientSecret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign'],
-    );
-    const signature = await window.crypto.subtle.sign(
-      'HMAC',
-      key,
-      encoder.encode(stringToSign),
-    );
-    const signatureArray = Array.from(new Uint8Array(signature));
-    // More robust approach for large arrays
-    const signatureString = signatureArray
-      .map(byte => String.fromCharCode(byte))
-      .join('');
-    const signatureBase64 = btoa(signatureString);
-    return signatureBase64;
-  }
-
-  const hmac = crypto
-    .createHmac('sha256', clientSecret)
-    .update(stringToSign)
-    .digest();
-  return hmac.toString('base64');
-}
-
-/**
- * Prepares headers for an authorized request.
- */
 export async function prepareHeaders({
   method,
   url,
   appId,
-  clientSecret,
+  appPrivateKey,
   requestBody,
 }: PrepareAAHeadersParams) {
+  if (typeof window !== 'undefined') {
+    throw new Error(
+      'Account abstraction requests are signed with the app private key and must be made from a server, not a browser.',
+    );
+  }
+  if (!appPrivateKey) {
+    throw new Error(
+      'appPrivateKey is required for account abstraction requests.',
+    );
+  }
+
   const timestamp = new Date().toISOString();
-  // Hash the minified JSON
-  const hashedMinifiedJSON = await hashMinifiedJSON(requestBody);
+  const stringToSign = `${method.toUpperCase()}:${url}:${hashMinifiedJSON(requestBody)}:${timestamp}`;
+  const signature = crypto
+    .sign(null, Buffer.from(stringToSign), appPrivateKey)
+    .toString('base64');
 
-  // Generate signature
-  const signature = await generateSignature({
-    method,
-    url,
-    clientSecret,
-    hashedMinifiedJSON,
-    timestamp,
-  });
-
-  // Prepare headers
   return {
     'Content-Type': 'application/json',
     'X-TIMESTAMP': timestamp,
