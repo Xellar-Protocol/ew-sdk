@@ -1,5 +1,11 @@
 # @xellar/sdk
 
+## 5.0.0
+
+### Major Changes
+
+- [#66](https://github.com/Xellar-Protocol/ew-sdk/pull/66) [`cfc3219`](https://github.com/Xellar-Protocol/ew-sdk/commit/cfc3219aca6a8dee80ff52dd2f8dcab5413973e1) Thanks [@yoms07](https://github.com/yoms07)! - Account abstraction requests are now signed with the app's Ed25519 private key instead of the client secret, which the AA service no longer accepts. Pass the key as `appPrivateKey` (PKCS#8 PEM). These requests can only be made from a server: in a browser or React Native they throw instead of exposing the key. The unsigned `x-referer: xellar-kit` path is removed.
+
 ## 4.9.0
 
 ### Minor Changes
