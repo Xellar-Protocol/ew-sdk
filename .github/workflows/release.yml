@@ -24,8 +24,11 @@ jobs:
         with:
           node-version: 24.x
 
+      # npm >= 11.5.1 is required for trusted publishing. Stay on 11.x:
+      # npm 12 changed `npm info --json` to return an array, which makes
+      # @changesets/cli treat already-published versions as unpublished.
       - name: Ensure npm supports trusted publishing
-        run: npm install -g npm@latest
+        run: npm install -g npm@11
 
       - name: Install Dependencies
         run: npm ci
